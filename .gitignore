@@ -1,0 +1,7 @@
+
+node_modules/
+.enc
+.env
+dist/
+coverage/
+.DS_Store

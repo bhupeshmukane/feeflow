@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { protect, requireRole } from "../middleware/auth.js";
+import { listPayments, createPayment, voidPayment } from "../controllers/payment.controller.js";
+
+const router = Router();
+router.use(protect);
+
+router.get("/", listPayments);
+router.post("/", createPayment);
+router.delete("/:paymentId", requireRole("owner"), voidPayment);
+
+export default router;
