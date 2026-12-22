@@ -17,7 +17,11 @@ export const protect = (req, res, next) => {
 
 export const requireRole = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) {
-    return next(new AppError(403, "FORBIDDEN", "Insufficient role permissions"));
+    return next(new AppError(
+      403,
+      "FORBIDDEN",
+      `Forbidden: this action requires ${roles.join(" or ")} access`
+    ));
   }
   next();
 };

@@ -11,6 +11,7 @@ import { Payment } from "./models/Payment.js";
 import { PaymentAllocation } from "./models/PaymentAllocation.js";
 import { FollowUp } from "./models/FollowUp.js";
 import { Schedule } from "./models/Schedule.js";
+import { AuditLog } from "./models/AuditLog.js";
 import { createFeePlanForStudent } from "./services/feePlan.service.js";
 import { recordPayment } from "./services/payment.service.js";
 
@@ -26,7 +27,8 @@ const run = async () => {
     Payment.deleteMany({}),
     PaymentAllocation.deleteMany({}),
     FollowUp.deleteMany({}),
-    Schedule.deleteMany({})
+    Schedule.deleteMany({}),
+    AuditLog.deleteMany({})
   ]);
 
   const instituteId = new mongoose.Types.ObjectId();
@@ -34,7 +36,8 @@ const run = async () => {
 
   const [owner, desk] = await User.create([
     { name: "Rohan Deshmukh", email: "owner@feeflow.in", passwordHash, role: "owner", instituteId },
-    { name: "Sneha Kulkarni", email: "desk@feeflow.in", passwordHash, role: "front_desk", instituteId }
+    { name: "Sneha Kulkarni", email: "desk@feeflow.in", passwordHash, role: "front_desk", instituteId },
+    { name: "FeeFlow Staff", email: "staff@feeflow.in", passwordHash, role: "staff", instituteId }
   ]);
 
   const batches = await Batch.create([
@@ -94,6 +97,7 @@ const run = async () => {
   console.log("Seed complete!");
   console.log("Owner login: owner@feeflow.in / password123");
   console.log("Front desk login: desk@feeflow.in / password123");
+  console.log("Staff login: staff@feeflow.in / password123");
   process.exit(0);
 };
 

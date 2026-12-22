@@ -1,3 +1,4 @@
+import { Batch } from "../models/Batch.js";
 import { Schedule } from "../models/Schedule.js";
 import { AppError } from "../utils/AppError.js";
 
@@ -14,6 +15,56 @@ export const hasTimeOverlap = (startA, endA, startB, endB) => {
   return sA < eB && sB < eA;
 };
 
+const validateTimeWindow = (startTime, endTime) => {
+  if (toMinutes(startTime) >= toMinutes(endTime)) {
+    throw new AppError(400, "VALIDATION_ERROR", "endTime must be after startTime");
+  }
+};
+
+const getDaySchedules = async (instituteId, dayOfWeek) =>
+  Schedule.find({ instituteId, dayOfWeek }).populate("batchId", "name");
+
+const isScheduled = (teacherName, scheduledSlots, startTime, endTime) =>
+  scheduledSlots.some(
+    (slot) =>
+      slot.teacherName === teacherName &&
+      hasTimeOverlap(startTime, endTime, slot.startTime, slot.endTime),
+  );
+
+const availableTeachers = async ({
+  instituteId,
+  scheduledSlots,
+  startTime,
+  endTime,
+  excludeTeacherName,
+}) => {
+  const teacherNames = await Batch.distinct("teacherName", { instituteId });
+  return teacherNames
+    .filter(
+      (name) =>
+        name &&
+        name !== excludeTeacherName &&
+        !isScheduled(name, scheduledSlots, startTime, endTime),
+    )
+    .sort((a, b) => a.localeCompare(b));
+};
+
+export const getAvailableSubstitutes = async ({
+  instituteId,
+  dayOfWeek,
+  startTime,
+  endTime,
+}) => {
+  validateTimeWindow(startTime, endTime);
+  const scheduledSlots = await getDaySchedules(instituteId, dayOfWeek);
+  return availableTeachers({
+    instituteId,
+    scheduledSlots,
+    startTime,
+    endTime,
+  });
+};
+
 export const findScheduleClash = async ({
   instituteId,
   batchId,
@@ -22,34 +73,54 @@ export const findScheduleClash = async ({
   dayOfWeek,
   startTime,
   endTime,
-  excludeScheduleId = null
 }) => {
-  if (toMinutes(startTime) >= toMinutes(endTime)) {
-    throw new AppError(400, "VALIDATION_ERROR", "endTime must be after startTime");
-  }
+  validateTimeWindow(startTime, endTime);
 
-  const query = {
+  const scheduledSlots = await getDaySchedules(instituteId, dayOfWeek);
+  const conflict = scheduledSlots.find((slot) => {
+    const sameBatch =
+      String(slot.batchId?._id || slot.batchId) === String(batchId);
+    return (
+      hasTimeOverlap(startTime, endTime, slot.startTime, slot.endTime) &&
+      (slot.teacherName === teacherName ||
+        slot.roomName === roomName ||
+        sameBatch)
+    );
+  });
+
+  if (!conflict) return null;
+
+  const conflictType =
+    conflict.teacherName === teacherName
+      ? "teacher"
+      : conflict.roomName === roomName
+        ? "room"
+        : "batch";
+  const conflictDescription = {
+    teacher: `Teacher ${teacherName} is already scheduled`,
+    room: `Room ${roomName} is already booked`,
+    batch: "This batch already has a class",
+  }[conflictType];
+
+  const availableSubstitutes = await availableTeachers({
     instituteId,
-    dayOfWeek,
-    $or: [{ teacherName }, { roomName }, { batchId }]
+    scheduledSlots,
+    startTime,
+    endTime,
+    excludeTeacherName: teacherName,
+  });
+
+  return {
+    message: `${conflictDescription} during ${conflict.startTime}-${conflict.endTime} on ${dayOfWeek}`,
+    conflictType,
+    conflictingSlot: {
+      batch: conflict.batchId?.name || "Unknown batch",
+      teacher: conflict.teacherName,
+      room: conflict.roomName,
+      weekday: conflict.dayOfWeek,
+      startTime: conflict.startTime,
+      endTime: conflict.endTime,
+    },
+    availableSubstitutes,
   };
-  if (excludeScheduleId) {
-    query._id = { $ne: excludeScheduleId };
-  }
-
-  const candidates = await Schedule.find(query).populate("batchId", "name");
-
-  for (const slot of candidates) {
-    if (hasTimeOverlap(startTime, endTime, slot.startTime, slot.endTime)) {
-      const reasons = [];
-      if (slot.teacherName === teacherName) reasons.push(`Teacher ${teacherName} is already booked`);
-      if (slot.roomName === roomName) reasons.push(`Room ${roomName} is already booked`);
-      if (String(slot.batchId?._id || slot.batchId) === String(batchId)) {
-        reasons.push("Batch already has a class at this time");
-      }
-      return { conflict: slot, reasons };
-    }
-  }
-
-  return null;
 };

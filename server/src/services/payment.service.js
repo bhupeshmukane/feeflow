@@ -1,7 +1,9 @@
 import { Instalment } from "../models/Instalment.js";
 import { Payment } from "../models/Payment.js";
 import { PaymentAllocation } from "../models/PaymentAllocation.js";
+import { Student } from "../models/Student.js";
 import { AppError } from "../utils/AppError.js";
+import { writeAuditLog } from "./auditLog.service.js";
 
 export const computeAllocations = (unpaidInstalments, paymentAmount) => {
   if (paymentAmount <= 0) {
@@ -49,6 +51,11 @@ export const computeAllocations = (unpaidInstalments, paymentAmount) => {
 };
 
 export const recordPayment = async ({ studentId, amount, mode, reference, receivedBy, instituteId }) => {
+  const student = await Student.findOne({ _id: studentId, instituteId }).select("_id");
+  if (!student) {
+    throw new AppError(404, "NOT_FOUND", "Student not found");
+  }
+
   const unpaidInstalments = await Instalment.find({
     studentId,
     instituteId,
@@ -79,10 +86,20 @@ export const recordPayment = async ({ studentId, amount, mode, reference, receiv
     });
   }
 
+  await writeAuditLog({
+    instituteId,
+    actorId: receivedBy,
+    action: "PAYMENT_RECORDED",
+    entityType: "Payment",
+    entityId: payment._id,
+    summary: `Recorded payment of ${amount}`,
+    metadata: { studentId, amount, mode, reference: reference || "", allocations }
+  });
+
   return { payment, allocations };
 };
 
-export const voidPaymentById = async ({ paymentId, instituteId }) => {
+export const voidPaymentById = async ({ paymentId, instituteId, actorId, reason }) => {
   const payment = await Payment.findOne({ _id: paymentId, instituteId });
   if (!payment) throw new AppError(404, "NOT_FOUND", "Payment not found");
   if (payment.status === "voided") {
@@ -106,5 +123,17 @@ export const voidPaymentById = async ({ paymentId, instituteId }) => {
 
   payment.status = "voided";
   await payment.save();
+
+  await writeAuditLog({
+    instituteId,
+    actorId,
+    action: "PAYMENT_VOIDED",
+    entityType: "Payment",
+    entityId: payment._id,
+    summary: `Voided payment of ${payment.amount}`,
+    metadata: { studentId: payment.studentId, amount: payment.amount },
+    reason
+  });
+
   return payment;
 };

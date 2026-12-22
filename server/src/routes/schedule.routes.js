@@ -1,11 +1,17 @@
 import { Router } from "express";
 import { protect, requireRole } from "../middleware/auth.js";
-import { listSchedules, createSchedule, deleteSchedule } from "../controllers/schedule.controller.js";
+import {
+  createSchedule,
+  deleteSchedule,
+  getSubstitutes,
+  listSchedules
+} from "../controllers/schedule.controller.js";
 
 const router = Router();
 router.use(protect);
 
 router.get("/", listSchedules);
+router.get("/substitutes", getSubstitutes);
 router.post("/", requireRole("owner"), createSchedule);
 router.delete("/:scheduleId", requireRole("owner"), deleteSchedule);
 

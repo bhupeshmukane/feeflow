@@ -9,9 +9,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const registerSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(6),
-  role: z.enum(["owner", "front_desk"]).optional(),
-  instituteId: z.string().optional()
+  password: z.string().min(6)
 });
 
 const loginSchema = z.object({
@@ -31,16 +29,20 @@ export const register = asyncHandler(async (req, res) => {
   if (!parsed.success) {
     throw new AppError(400, "VALIDATION_ERROR", "Invalid registration data", parsed.error.flatten());
   }
-  const { name, email, password, role = "owner", instituteId } = parsed.data;
+  const { name, email, password } = parsed.data;
   const existing = await User.findOne({ email: email.toLowerCase() });
   if (existing) throw new AppError(409, "DUPLICATE_EMAIL", "Email is already registered");
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const instId = instituteId && mongoose.Types.ObjectId.isValid(instituteId)
-    ? new mongoose.Types.ObjectId(instituteId)
-    : new mongoose.Types.ObjectId();
+  const instId = new mongoose.Types.ObjectId();
 
-  const user = await User.create({ name, email, passwordHash, role, instituteId: instId });
+  const user = await User.create({
+    name,
+    email,
+    passwordHash,
+    role: "owner",
+    instituteId: instId
+  });
   res.status(201).json({
     success: true,
     data: {
