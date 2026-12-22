@@ -10,6 +10,8 @@ export const getStudents = (batchId) =>
     params: batchId === undefined ? undefined : { batchId },
   });
 
+export const createStudent = (payload) => client.post("/students", payload);
+
 export const getBatches = () => client.get("/batches");
 
 export const getStudentDues = (studentId) =>

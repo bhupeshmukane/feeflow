@@ -8,7 +8,7 @@ import {
 } from "../controllers/schedule.controller.js";
 
 const router = Router();
-router.use(protect);
+router.use(protect, requireRole("owner", "staff", "front_desk"));
 
 router.get("/", listSchedules);
 router.get("/substitutes", getSubstitutes);

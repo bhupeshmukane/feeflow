@@ -5,6 +5,8 @@ import AuditLogPage from "./pages/AuditLogPage";
 import DashboardPage from "./pages/DashboardPage";
 import FollowUpsPage from "./pages/FollowUpsPage";
 import LoginPage from "./pages/LoginPage";
+import PortalDashboardPage from "./pages/PortalDashboardPage";
+import PortalLoginPage from "./pages/PortalLoginPage";
 import SchedulesPage from "./pages/SchedulesPage";
 import StudentsPage from "./pages/StudentsPage";
 
@@ -20,10 +22,18 @@ function OwnerOnly({ children }) {
   return user?.role === "owner" ? children : <Navigate to="/" replace />;
 }
 
+function ProtectedPortal() {
+  return localStorage.getItem("portalToken")
+    ? <PortalDashboardPage />
+    : <Navigate to="/portal/login" replace />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route element={<LoginPage />} path="/login" />
+      <Route element={<PortalLoginPage />} path="/portal/login" />
+      <Route element={<ProtectedPortal />} path="/portal" />
       <Route element={<ProtectedLayout />}>
         <Route element={<DashboardPage />} path="/" />
         <Route element={<StudentsPage />} path="/students" />

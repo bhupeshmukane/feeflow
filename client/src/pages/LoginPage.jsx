@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -103,6 +103,15 @@ export default function LoginPage() {
             {isSubmitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
+        <p className="mt-6 text-center text-sm text-slate-500">
+          A student or parent?{" "}
+          <Link
+            className="font-semibold text-indigo-600 hover:text-indigo-700"
+            to="/portal/login"
+          >
+            Student / Parent Portal
+          </Link>
+        </p>
       </section>
     </main>
   );

@@ -55,6 +55,7 @@ const run = async () => {
   const students = await Student.create(
     studentNames.map((name, i) => ({
       name,
+      email: `parent${i + 1}@feeflow.in`,
       phone: `98200100${String(i).padStart(2, "0")}`,
       parentPhone: `98200200${String(i).padStart(2, "0")}`,
       batchId: batches[i % batches.length]._id,

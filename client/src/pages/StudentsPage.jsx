@@ -1,6 +1,13 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
+  createStudent,
+  getBatches,
   getStudentDues,
   getStudents,
   voidPayment,
@@ -72,6 +79,200 @@ function getDuesPayload(response) {
   return response?.data?.data;
 }
 
+function AddStudentModal({ onClose }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [parentPhone, setParentPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [batchId, setBatchId] = useState("");
+  const batchesQuery = useQuery({
+    queryKey: ["batches"],
+    queryFn: getBatches,
+  });
+  const batches = batchesQuery.data?.data?.data ?? EMPTY_STUDENTS;
+
+  const mutation = useMutation({
+    mutationFn: createStudent,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["students"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] }),
+      ]);
+      onClose();
+    },
+  });
+
+  const submit = (event) => {
+    event.preventDefault();
+    mutation.mutate({
+      name: name.trim(),
+      phone: phone.trim(),
+      parentPhone: parentPhone.trim(),
+      ...(email.trim() ? { email: email.trim() } : {}),
+      batchId,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+      <section
+        aria-labelledby="add-student-title"
+        aria-modal="true"
+        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+        role="dialog"
+      >
+        <h2 className="text-xl font-bold text-slate-900" id="add-student-title">
+          Add student
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Enter the student details and assign a batch.
+        </p>
+
+        {batchesQuery.isLoading && (
+          <p className="mt-4 text-sm text-slate-500">Loading batches...</p>
+        )}
+        {batchesQuery.isError && (
+          <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            {batchesQuery.error.response?.data?.error?.message ||
+              "Unable to load batches. Please try again."}
+          </p>
+        )}
+
+        <form className="mt-5 space-y-4" onSubmit={submit}>
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+              htmlFor="student-name"
+            >
+              Student name
+            </label>
+            <input
+              autoComplete="name"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              id="student-name"
+              minLength="2"
+              onChange={(event) => setName(event.target.value)}
+              required
+              value={name}
+            />
+          </div>
+
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+              htmlFor="student-email"
+            >
+              Parent / student email (optional)
+            </label>
+            <input
+              autoComplete="email"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              id="student-email"
+              onChange={(event) => setEmail(event.target.value)}
+              type="email"
+              value={email}
+            />
+          </div>
+
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+              htmlFor="student-phone"
+            >
+              Phone
+            </label>
+            <input
+              autoComplete="tel"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              id="student-phone"
+              onChange={(event) => setPhone(event.target.value)}
+              required
+              value={phone}
+            />
+          </div>
+
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+              htmlFor="student-parent-phone"
+            >
+              Parent phone
+            </label>
+            <input
+              autoComplete="tel"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              id="student-parent-phone"
+              onChange={(event) => setParentPhone(event.target.value)}
+              required
+              value={parentPhone}
+            />
+          </div>
+
+          <div>
+            <label
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+              htmlFor="student-batch"
+            >
+              Batch
+            </label>
+            <select
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5"
+              disabled={batchesQuery.isLoading || batchesQuery.isError}
+              id="student-batch"
+              onChange={(event) => setBatchId(event.target.value)}
+              required
+              value={batchId}
+            >
+              <option value="">Select a batch</option>
+              {batches.map((batch) => (
+                <option key={batch._id} value={batch._id}>
+                  {batch.name} · {batch.subject}
+                </option>
+              ))}
+            </select>
+            {batchesQuery.isSuccess && batches.length === 0 && (
+              <p className="mt-1 text-xs text-amber-700">
+                Create a batch before adding students.
+              </p>
+            )}
+          </div>
+
+          {mutation.isError && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              {mutation.error.response?.data?.error?.message ||
+                "Unable to add student. Please check the details and try again."}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-3 pt-1">
+            <button
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700"
+              disabled={mutation.isPending}
+              onClick={onClose}
+              type="button"
+            >
+              Cancel
+            </button>
+            <button
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={
+                mutation.isPending ||
+                batchesQuery.isLoading ||
+                batchesQuery.isError ||
+                batches.length === 0
+              }
+              type="submit"
+            >
+              {mutation.isPending ? "Adding..." : "Add student"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 function StudentDetail({ student, onClose, onRecordPayment }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -121,6 +322,11 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
             >
               {student.name}
             </h2>
+            {student.studentCode && (
+              <span className="mt-2 inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                {student.studentCode}
+              </span>
+            )}
             <p className="mt-1 text-sm text-slate-500">{student.phone}</p>
           </div>
           <div className="flex gap-2">
@@ -254,7 +460,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                       {dues.payments.map((payment) => (
                         <tr key={payment._id}>
                           <td className="px-4 py-3 text-slate-700">
-                            {payment.reference || "—"}
+                            {payment.receiptNumber || "—"}
                           </td>
                           <td className="px-4 py-3 text-slate-700">
                             {formatAmount(payment.amount)}
@@ -304,6 +510,7 @@ export default function StudentsPage() {
   const [search, setSearch] = useState("");
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showAddStudentModal, setShowAddStudentModal] = useState(false);
 
   const studentsQuery = useQuery({
     queryKey: ["students"],
@@ -342,16 +549,25 @@ export default function StudentsPage() {
             Students
           </h1>
         </div>
-        <label className="w-full sm:max-w-sm">
-          <span className="sr-only">Search students by name or phone</span>
-          <input
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by name or phone..."
-            type="search"
-            value={search}
-          />
-        </label>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <label className="w-full sm:w-72">
+            <span className="sr-only">Search students by name or phone</span>
+            <input
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search by name or phone..."
+              type="search"
+              value={search}
+            />
+          </label>
+          <button
+            className="whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            onClick={() => setShowAddStudentModal(true)}
+            type="button"
+          >
+            + Add Student
+          </button>
+        </div>
       </div>
 
       {studentsQuery.isLoading && (
@@ -372,6 +588,7 @@ export default function StudentsPage() {
               <tr>
                 {[
                   "Student name",
+                  "Student ID",
                   "Batch",
                   "Phone",
                   "Total fee",
@@ -408,6 +625,9 @@ export default function StudentsPage() {
                       {student.name}
                     </td>
                     <td className="px-4 py-4 text-slate-600">
+                      {student.studentCode || "—"}
+                    </td>
+                    <td className="px-4 py-4 text-slate-600">
                       {student.batchId?.name || "—"}
                     </td>
                     <td className="px-4 py-4 text-slate-600">
@@ -439,7 +659,7 @@ export default function StudentsPage() {
               })}
               {filteredStudents.length === 0 && (
                 <tr>
-                  <td className="px-4 py-10 text-center text-slate-500" colSpan="8">
+                  <td className="px-4 py-10 text-center text-slate-500" colSpan="9">
                     {search ? "No students match your search." : "No students found."}
                   </td>
                 </tr>
@@ -464,6 +684,9 @@ export default function StudentsPage() {
           onClose={() => setShowPaymentModal(false)}
           student={selectedStudent}
         />
+      )}
+      {showAddStudentModal && (
+        <AddStudentModal onClose={() => setShowAddStudentModal(false)} />
       )}
     </div>
   );

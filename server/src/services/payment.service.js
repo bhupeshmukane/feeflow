@@ -51,7 +51,7 @@ export const computeAllocations = (unpaidInstalments, paymentAmount) => {
 };
 
 export const recordPayment = async ({ studentId, amount, mode, reference, receivedBy, instituteId }) => {
-  const student = await Student.findOne({ _id: studentId, instituteId }).select("_id");
+  const student = await Student.findOne({ _id: studentId, instituteId }).select("_id email");
   if (!student) {
     throw new AppError(404, "NOT_FOUND", "Student not found");
   }
@@ -64,13 +64,20 @@ export const recordPayment = async ({ studentId, amount, mode, reference, receiv
 
   const allocations = computeAllocations(unpaidInstalments, amount);
 
+  const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const receiptEmailStatus = student.email
+    ? process.env.NODE_ENV === "test" || !smtpConfigured
+      ? "RECEIPT_EMAIL_LOGGED"
+      : "PENDING"
+    : "NOT_REQUESTED";
   const payment = await Payment.create({
     studentId,
     amount,
     mode,
     reference,
     receivedBy,
-    instituteId
+    instituteId,
+    receiptEmailStatus
   });
 
   for (const alloc of allocations) {
@@ -86,17 +93,25 @@ export const recordPayment = async ({ studentId, amount, mode, reference, receiv
     });
   }
 
-  await writeAuditLog({
+  const auditLog = await writeAuditLog({
     instituteId,
     actorId: receivedBy,
     action: "PAYMENT_RECORDED",
     entityType: "Payment",
     entityId: payment._id,
     summary: `Recorded payment of ${amount}`,
-    metadata: { studentId, amount, mode, reference: reference || "", allocations }
+    metadata: {
+      studentId,
+      amount,
+      mode,
+      reference: reference || "",
+      receiptNumber: payment.receiptNumber,
+      receiptEmailStatus,
+      allocations
+    }
   });
 
-  return { payment, allocations };
+  return { payment, allocations, auditLog };
 };
 
 export const voidPaymentById = async ({ paymentId, instituteId, actorId, reason }) => {

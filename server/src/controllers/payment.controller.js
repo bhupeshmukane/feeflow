@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
 import { z } from "zod";
 import { Payment } from "../models/Payment.js";
+import { Student } from "../models/Student.js";
 import { recordPayment, voidPaymentById } from "../services/payment.service.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { sendPaymentReceiptEmail } from "../services/mailer.js";
 
 const paymentSchema = z.object({
   studentId: z.string(),
@@ -39,7 +41,65 @@ export const createPayment = asyncHandler(async (req, res) => {
     instituteId: req.user.instituteId
   });
 
-  res.status(201).json({ success: true, data: result });
+  const student = await Student.findOne({
+    _id: result.payment.studentId,
+    instituteId: req.user.instituteId
+  }).select("name studentCode email");
+  const emailStatus = result.payment.receiptEmailStatus ||
+    (student?.email ? "PENDING" : "NOT_REQUESTED");
+  result.payment.receiptEmailStatus = emailStatus;
+
+  if (student?.email) {
+    const receiptEmail = sendPaymentReceiptEmail({
+      to: student.email,
+      studentName: student.name,
+      studentCode: student.studentCode,
+      amount: result.payment.amount,
+      mode: result.payment.mode,
+      receiptNumber: result.payment.receiptNumber,
+      paidAt: result.payment.paidAt,
+      instituteName: process.env.INSTITUTE_NAME || "FeeFlow"
+    });
+    const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+    if (process.env.NODE_ENV === "test" || !smtpConfigured) {
+      try {
+        const { delivered } = await receiptEmail;
+        result.payment.receiptEmailStatus = delivered ? "RECEIPT_EMAIL_SENT" : "RECEIPT_EMAIL_LOGGED";
+      } catch (error) {
+        result.payment.receiptEmailStatus = "FAILED";
+        console.error(JSON.stringify({
+          event: "payment_receipt_email_failed",
+          receiptNumber: result.payment.receiptNumber,
+          message: error.message
+        }));
+      }
+    } else {
+      void receiptEmail
+        .then(async ({ delivered }) => {
+          await Payment.updateOne(
+            { _id: result.payment._id, instituteId: req.user.instituteId },
+            { $set: { receiptEmailStatus: delivered ? "RECEIPT_EMAIL_SENT" : "RECEIPT_EMAIL_LOGGED" } }
+          );
+        })
+        .catch(async (error) => {
+          console.error(JSON.stringify({
+            event: "payment_receipt_email_failed",
+            receiptNumber: result.payment.receiptNumber,
+            message: error.message
+          }));
+          await Payment.updateOne(
+            { _id: result.payment._id, instituteId: req.user.instituteId },
+            { $set: { receiptEmailStatus: "FAILED" } }
+          );
+        });
+    }
+  }
+
+  await result.payment.save();
+  res.status(201).json({
+    success: true,
+    data: { ...result, receiptEmailStatus: result.payment.receiptEmailStatus }
+  });
 });
 
 export const voidPayment = asyncHandler(async (req, res) => {

@@ -8,7 +8,12 @@ export const protect = (req, res, next) => {
   }
   try {
     const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
-    req.user = { userId: decoded.userId, role: decoded.role, instituteId: decoded.instituteId };
+    req.user = {
+      userId: decoded.userId,
+      role: decoded.role,
+      instituteId: decoded.instituteId,
+      studentId: decoded.studentId
+    };
     next();
   } catch {
     next(new AppError(401, "UNAUTHORIZED", "Token expired or invalid"));

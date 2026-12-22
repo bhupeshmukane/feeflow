@@ -12,6 +12,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 const studentFields = {
   name: z.string().trim().min(2),
   phone: z.string().trim().min(1),
+  email: z.string().trim().email().optional().or(z.literal("")),
   parentPhone: z.string().trim().min(1),
   batchId: z.string(),
   joinedAt: z.string().optional(),
