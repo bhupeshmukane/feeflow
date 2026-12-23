@@ -119,40 +119,34 @@ Every core workflow across **Owner**, **Staff**, and **Student/Parent** personas
 
 ```mermaid
 flowchart TB
-subgraph Client["React + Vite SPA (client/)"]
-direction LR
-AdminUI["Owner & Staff App<br/>Dashboard · Students · Payments · Weekly Grid"]
-PortalUI["Student / Parent Portal<br/>/portal · Receipt Verify · @media print"]
-SharedUI["Shared UI & State<br/>AppShell (375px) · TanStack Query · Recharts"]
+subgraph Client["React + Vite SPA"]
+AdminUI["Owner + Staff App<br/>Dashboard · Students · Payments · Weekly Grid"]
+PortalUI["Student + Parent Portal<br/>/portal · Receipt Verify · Print View"]
 end
 
-subgraph API["Express REST API (server/src/)"]
-direction LR
-Auth["Auth & RBAC Middleware<br/>JWT · Owner / Staff / Student"]
+subgraph API["Express REST API"]
+Auth["Auth + RBAC Middleware<br/>JWT: Owner, Staff, Student"]
 Ctrl["Tenant-Scoped Controllers<br/>req.user.instituteId Isolation"]
-Utils["Engines & Security Guards<br/>Half-Open Clash · Regex Escape · CSV Guard"]
-Auth --> Ctrl --> Utils
+Utils["Engines + Security Guards<br/>Half-Open Clash · Regex Escape · CSV Guard"]
 end
 
-subgraph Data["Persistence & Side Effects"]
-direction LR
+subgraph Data["Persistence + Side Effects"]
 DB[("MongoDB + Mongoose<br/>Institutes · Users · Students<br/>Payments · Schedules · AuditLogs")]
 Mail["Nodemailer Receipts<br/>Non-Blocking SMTP Fallback"]
 end
 
-Client -->|"REST API + Bearer JWT"| Auth
-Ctrl -->|"instituteId-Scoped Queries & Pipelines"| DB
-Ctrl -.->|"Optional Receipt Email"| Mail
+AdminUI -->|REST API + Bearer JWT| Auth
+PortalUI -->|Portal JWT Read-Only| Auth
+Auth --> Ctrl
+Ctrl --> Utils
+Ctrl -->|instituteId-Scoped Queries| DB
+Ctrl -.->|Optional Receipt Email| Mail
 
-style Client fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1.5px,color:#0F172A
-style API fill:#F0FDFA,stroke:#0F766E,stroke-width:1.5px,color:#0F172A
-style Data fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1.5px,color:#0F172A
 style AdminUI fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A
 style PortalUI fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A
-style SharedUI fill:#FFFFFF,stroke:#CBD5E1,color:#0F172A
-style Auth fill:#FFFFFF,stroke:#0F766E,color:#0F172A
-style Ctrl fill:#FFFFFF,stroke:#0F766E,color:#0F172A
-style Utils fill:#FFFFFF,stroke:#0F766E,color:#0F172A
+style Auth fill:#F0FDFA,stroke:#0F766E,color:#0F172A
+style Ctrl fill:#F0FDFA,stroke:#0F766E,color:#0F172A
+style Utils fill:#F0FDFA,stroke:#0F766E,color:#0F172A
 style DB fill:#0F172A,stroke:#0F172A,color:#FFFFFF
 style Mail fill:#FFFFFF,stroke:#94A3B8,color:#0F172A
 ```
