@@ -1,3 +1,4 @@
+import StatusPill from "../components/ui/StatusPill";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
