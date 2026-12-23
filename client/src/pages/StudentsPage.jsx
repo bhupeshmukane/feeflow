@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   createStudent,
   getBatches,
@@ -530,26 +530,39 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
 
 export default function StudentsPage() {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [batch, setBatch] = useState("");
+  const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
+  const batchesQuery = useQuery({ queryKey: ["batches"], queryFn: getBatches });
+  const batches = batchesQuery.data?.data?.data ?? EMPTY_STUDENTS;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => setPage(1), [debouncedSearch, batch, status]);
+
+  const listFilters = {
+    search: debouncedSearch || undefined,
+    batch: batch || undefined,
+    status: status || undefined,
+    page,
+    limit: 20,
+  };
 
   const studentsQuery = useQuery({
-    queryKey: ["students"],
-    queryFn: () => getStudents(),
+    queryKey: ["students", listFilters],
+    queryFn: () => getStudents(listFilters),
   });
 
   const students = studentsQuery.data?.data?.data ?? EMPTY_STUDENTS;
-  const filteredStudents = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-    if (!normalizedSearch) return students;
-    return students.filter(
-      (student) =>
-        student.name?.toLowerCase().includes(normalizedSearch) ||
-        student.phone?.toLowerCase().includes(normalizedSearch) ||
-        student.studentCode?.toLowerCase().includes(normalizedSearch),
-    );
-  }, [search, students]);
+  const filteredStudents = students;
+  const pagination = studentsQuery.data?.data?.pagination;
 
   const duesQueries = useQueries({
     queries: filteredStudents.map((student) => ({
@@ -572,26 +585,53 @@ export default function StudentsPage() {
             Students
           </h1>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <label className="w-full sm:w-72">
-            <span className="sr-only">Search students by name or phone</span>
+      </div>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_14rem_12rem_auto]">
+          <label>
+            <span className="sr-only">Search students by name, phone, or student ID</span>
             <input
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by name or phone..."
+              placeholder="Search by name, phone, or ID..."
               type="search"
               value={search}
             />
           </label>
+          <select
+            aria-label="Filter students by batch"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
+            disabled={batchesQuery.isLoading || batchesQuery.isError}
+            onChange={(event) => setBatch(event.target.value)}
+            value={batch}
+          >
+            <option value="">All batches</option>
+            {batches.map((item) => (
+              <option key={item._id} value={item._id}>{item.name}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter students by status"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"
+            onChange={(event) => setStatus(event.target.value)}
+            value={status}
+          >
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
           <button
-            className="whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+            className="whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 sm:col-span-2 lg:col-span-1"
             onClick={() => setShowAddStudentModal(true)}
             type="button"
           >
             + Add Student
           </button>
-        </div>
       </div>
+      {batchesQuery.isError && (
+        <p className="mb-4 text-sm text-rose-700" role="alert">
+          Unable to load batches for filtering.
+        </p>
+      )}
 
       {studentsQuery.isLoading && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -717,6 +757,33 @@ export default function StudentsPage() {
           </table>
         </div>
         </>
+      )}
+      {studentsQuery.isSuccess && pagination?.totalPages > 1 && (
+        <nav aria-label="Student list pages" className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600">
+            Page <span className="tabular-nums">{pagination.page}</span> of{" "}
+            <span className="tabular-nums">{pagination.totalPages}</span>
+            <span className="hidden sm:inline"> · {pagination.total} students</span>
+          </p>
+          <div className="flex gap-2">
+            <button
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              disabled={page <= 1 || studentsQuery.isFetching}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              type="button"
+            >
+              Previous
+            </button>
+            <button
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+              disabled={page >= pagination.totalPages || studentsQuery.isFetching}
+              onClick={() => setPage((current) => Math.min(pagination.totalPages, current + 1))}
+              type="button"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       )}
       {studentsQuery.isSuccess && filteredStudents.length === 0 && (
         <EmptyState

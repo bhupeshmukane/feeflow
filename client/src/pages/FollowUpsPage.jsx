@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   createFollowUp,
-  getStudents,
+  getAllStudents,
   getTodayFollowUps,
 } from "../api/feeflow";
 
@@ -217,7 +217,7 @@ export default function FollowUpsPage() {
   });
   const studentsQuery = useQuery({
     queryKey: ["students"],
-    queryFn: () => getStudents(),
+    queryFn: getAllStudents,
   });
 
   const followUpData = followUpsQuery.data?.data?.data;

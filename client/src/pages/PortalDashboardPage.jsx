@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getPortalProfile, verifyPortalReceipt } from "../api/portal";
+import ReceiptPrintView from "../components/ReceiptPrintView";
 import EmptyState from "../components/ui/EmptyState";
 import SkeletonLoader from "../components/ui/SkeletonLoader";
 import StatusPill from "../components/ui/StatusPill";
@@ -29,6 +30,7 @@ function formatDate(value) {
 export default function PortalDashboardPage() {
   const navigate = useNavigate();
   const [receiptNumber, setReceiptNumber] = useState("");
+  const [selectedReceipt, setSelectedReceipt] = useState(null);
   const profileQuery = useQuery({
     queryKey: ["portalProfile"],
     queryFn: getPortalProfile,
@@ -126,6 +128,13 @@ export default function PortalDashboardPage() {
                         <span className="capitalize">{payment.mode?.replace("_", " ")}</span>
                         <span>{formatDate(payment.paidAt)}</span>
                       </div>
+                      <button
+                        className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                        onClick={() => setSelectedReceipt(payment)}
+                        type="button"
+                      >
+                        Print Receipt
+                      </button>
                     </article>
                   ))}
                 </div>
@@ -138,6 +147,7 @@ export default function PortalDashboardPage() {
                         <th className="px-3 py-3 font-semibold">Amount</th>
                         <th className="px-3 py-3 font-semibold">Mode</th>
                         <th className="px-3 py-3 font-semibold">Status</th>
+                        <th className="px-3 py-3 font-semibold">Receipt</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -153,6 +163,15 @@ export default function PortalDashboardPage() {
                           </td>
                           <td className="px-3 py-3">
                             <StatusPill status={payment.status === "voided" ? "voided" : "valid"} />
+                          </td>
+                          <td className="px-3 py-3">
+                            <button
+                              className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                              onClick={() => setSelectedReceipt(payment)}
+                              type="button"
+                            >
+                              Print
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -248,6 +267,14 @@ export default function PortalDashboardPage() {
           </>
         )}
       </div>
+      {selectedReceipt && (
+        <ReceiptPrintView
+          instituteName="FeeFlow"
+          onClose={() => setSelectedReceipt(null)}
+          payment={selectedReceipt}
+          student={profile?.student}
+        />
+      )}
     </main>
   );
 }

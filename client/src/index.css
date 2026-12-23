@@ -38,3 +38,40 @@ textarea {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .receipt-print-content,
+  .receipt-print-content * {
+    visibility: visible !important;
+  }
+
+  .receipt-print-content {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    padding: 12mm;
+    background: #fff;
+    color: #0f172a;
+  }
+
+  .receipt-print-actions,
+  .receipt-modal > :not(.receipt-print-content) {
+    display: none !important;
+  }
+
+  .receipt-modal {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+}

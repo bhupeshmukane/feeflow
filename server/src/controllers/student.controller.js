@@ -8,6 +8,7 @@ import { Student } from "../models/Student.js";
 import { createFeePlanForStudent } from "../services/feePlan.service.js";
 import { AppError } from "../utils/AppError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { escapeRegex, listQuerySchema } from "../utils/listQuery.js";
 
 const studentFields = {
   name: z.string().trim().min(2),
@@ -42,13 +43,40 @@ const ensureBatchInInstitute = async (batchId, instituteId) => {
 };
 
 export const listStudents = asyncHandler(async (req, res) => {
+  const parsed = listQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new AppError(400, "VALIDATION_ERROR", "Invalid student list filters", parsed.error.flatten());
+  }
+  const { search, batch, batchId, status, page, limit } = parsed.data;
+  if (status && !["active", "inactive"].includes(status)) {
+    throw new AppError(400, "VALIDATION_ERROR", "Invalid student status");
+  }
+  const selectedBatch = batch || batchId;
+  if (selectedBatch) ensureObjectId(selectedBatch, "batch");
   const filter = { instituteId: req.user.instituteId };
-  if (req.query.batchId) filter.batchId = req.query.batchId;
-  if (req.query.status) filter.status = req.query.status;
-  const students = await Student.find(filter)
+  if (selectedBatch) filter.batchId = selectedBatch;
+  if (status) filter.status = status;
+  if (search) {
+    const searchRegex = new RegExp(escapeRegex(search), "i");
+    filter.$or = [
+      { name: searchRegex },
+      { phone: searchRegex },
+      { studentCode: searchRegex }
+    ];
+  }
+  const [students, total] = await Promise.all([
+    Student.find(filter)
     .populate("batchId", "name courseName")
-    .sort({ createdAt: -1 });
-  res.json({ success: true, data: students });
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
+    Student.countDocuments(filter)
+  ]);
+  res.json({
+    success: true,
+    data: students,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }
+  });
 });
 
 export const createStudent = asyncHandler(async (req, res) => {

@@ -6,10 +6,29 @@ export const login = (email, password) =>
 export const getDashboardSummary = () => client.get("/dashboard/summary");
 export const getAnalyticsSummary = () => client.get("/analytics/summary");
 
-export const getStudents = (batchId) =>
+export const getStudents = (filters) =>
   client.get("/students", {
-    params: batchId === undefined ? undefined : { batchId },
+    params: typeof filters === "string" ? { batchId: filters } : filters,
   });
+
+export const getAllStudents = async () => {
+  let page = 1;
+  let totalPages = 1;
+  let response;
+  const students = [];
+
+  while (page <= totalPages) {
+    response = await getStudents({ page, limit: 100 });
+    students.push(...(response.data.data ?? []));
+    totalPages = response.data.pagination?.totalPages ?? page;
+    page += 1;
+  }
+
+  return {
+    ...response,
+    data: { ...response.data, data: students },
+  };
+};
 
 export const createStudent = (payload) => client.post("/students", payload);
 
@@ -19,7 +38,10 @@ export const getStudentDues = (studentId) =>
   client.get(`/students/${studentId}/dues`);
 
 export const createPayment = (payload) => client.post("/payments", payload);
-export const getPayments = () => client.get("/payments");
+export const getPayments = (params = {}) => client.get("/payments", { params });
+
+export const exportPayments = (params = {}) =>
+  client.get("/payments/export", { params, responseType: "blob" });
 
 export const voidPayment = (paymentId, reason) =>
   client.delete(`/payments/${paymentId}`, {
