@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { getAnalyticsSummary } from "../api/feeflow";
 import { useAuth } from "../context/AuthContext";
 
 const navigation = [
@@ -16,6 +18,12 @@ export default function Layout() {
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const instituteQuery = useQuery({
+    queryKey: ["analyticsSummary"],
+    queryFn: getAnalyticsSummary,
+    enabled: user?.role === "owner" || user?.role === "staff",
+  });
+  const instituteName = instituteQuery.data?.data?.data?.instituteName || "FeeFlow";
 
   const handleLogout = () => {
     logout();
@@ -27,7 +35,7 @@ export default function Layout() {
       <div className={`mb-7 flex items-center ${sidebarCollapsed ? "justify-center" : "justify-between"}`}>
         {!sidebarCollapsed && (
           <div>
-            <p className="text-lg font-bold tracking-tight text-slate-900">FeeFlow</p>
+            <p className="text-lg font-bold tracking-tight text-slate-900">{instituteName}</p>
             <p className="text-xs text-slate-500">Institute workspace</p>
           </div>
         )}

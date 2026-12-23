@@ -9,6 +9,7 @@ import scheduleRoutes from "./routes/schedule.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import auditLogRoutes from "./routes/auditLog.routes.js";
 import portalRoutes from "./routes/portal.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { AppError } from "./utils/AppError.js";
 
@@ -30,6 +31,7 @@ app.use("/api/schedules", scheduleRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/audit-logs", auditLogRoutes);
 app.use("/api/portal", portalRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.use((req, res, next) => {
   next(new AppError(404, "NOT_FOUND", `Route ${req.originalUrl} not found`));

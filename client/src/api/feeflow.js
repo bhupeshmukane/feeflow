@@ -4,6 +4,7 @@ export const login = (email, password) =>
   client.post("/auth/login", { email, password });
 
 export const getDashboardSummary = () => client.get("/dashboard/summary");
+export const getAnalyticsSummary = () => client.get("/analytics/summary");
 
 export const getStudents = (batchId) =>
   client.get("/students", {
