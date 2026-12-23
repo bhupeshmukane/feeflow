@@ -1,47 +1,52 @@
 # Code0 Usage & Engineering Log — FeeFlow
 
-**Environment:** Parrot OS Security Edition (Linux) · VS Code · Code0 Extension  
-**Repository:** FeeFlow (Full-stack MERN + Jest/Supertest)
+**Environment:** Parrot Security 7.5 (Linux, `7.1.13+parrot7-amd64`) · VS Code `v1.151.1` · `frigga.code0` (`v2.3.6`)  
+**Repository:** FeeFlow (Full-stack MERN + Recharts + Jest/Supertest)
 
-This log documents verified interactions with the Code0 VS Code extension while building, hardening, and testing FeeFlow—covering high-value engineering catches, workflow execution, and product/UI defects observed during real development.
+This log documents verified interactions with the Code0 VS Code extension while building, hardening, and upgrading FeeFlow to v3—covering high-value engineering catches, plan-before-execute milestones, manual verification fixes, and product defects observed during real development.
 
 ---
 
 ## Verified Code0 Usage Examples
 
 ### 1. Proactive Privilege-Escalation Catch During RBAC Planning
-* **Task:** Implement `owner` vs. `staff` RBAC and an append-only `AuditLog` across backend and frontend.
-* **What Code0 Did:** Before writing code, Code0 inspected the existing auth registration flow and paused to ask whether public registration should be locked down, noting that accepting client-supplied `role` or `instituteId` fields would allow callers to register as an `owner` inside another institute.
-* **Outcome:** Selected *"Lock registration"*. Public signup now forces server-controlled `role` and `instituteId` assignment.
-* **Assessment:** High-leverage security catch. Catching a tenant-hopping vulnerability during the planning phase prevented shipping a broken multi-tenant auth boundary.
+- **Task:** Implement `owner` vs. `staff` RBAC and an append-only `AuditLog` across backend and frontend.
+- **What Code0 Did:** Before writing code, Code0 inspected the auth registration flow and paused to ask whether public registration should be locked down, noting that accepting client-supplied `role` or `instituteId` fields would let callers register as an `owner` in another institute.
+- **Outcome:** Selected *"Lock registration"*. Public signup enforces server-controlled `role` and `instituteId` assignment.
 
 ### 2. Multi-Tenant IDOR & Mass-Assignment Hardening
-* **Task:** Audit and harden student and payment endpoints under institute-scoped RBAC.
-* **What Code0 Did:** Flagged two high-severity authorization issues and presented a prioritized fix menu:
-1. Student operations needed strict institute scoping and rejection of client-supplied protected fields.
-2. Payment recording needed to verify that the target student belonged to the caller's institute before executing any payment writes.
-* **Outcome:** Approved fixing both. Code0 patched the controllers/validators and added Jest + Supertest isolation tests (`3 suites, 12 tests passing` at that milestone).
-* **Assessment:** Strong signal for engineering rigor—Code0 didn't just add routes; it verified tenant boundaries and backed them with automated tests.
+- **Task:** Audit and harden student and payment endpoints under institute-scoped RBAC.
+- **What Code0 Did:** Flagged strict institute scoping on student mutations and payment-to-student institute ownership checks, then patched the controllers/validators and added Jest + Supertest isolation specs (`3 suites, 12 tests` at that milestone).
 
-### 3. Half-Open Interval Timetable Clash Detection & Substitute Suggestions
-* **Task:** Prevent teacher, room, and batch double-bookings on `POST /api/schedules` while allowing back-to-back classes, and return free substitute teachers on `409 Conflict`.
-* **What Code0 Did:** Implemented `[startTime, endTime)` half-open interval overlap checks, added `GET /api/schedules/substitutes`, wired clickable substitute teacher pills into `SchedulesPage.jsx`, and added Supertest coverage for adjacent slots, teacher clashes, and room clashes (`4 suites, 15 tests passing`).
-* **Assessment:** Clean end-to-end execution across API, tests, and React UI in a single approved plan (`2m 19s`, 16k tokens).
+### 3. Half-Open Interval Timetable Clash Detection & Weekly Grid Upgrade
+- **Task:** Prevent teacher, room, and batch double-bookings on `POST /api/schedules` while allowing back-to-back classes, return free substitutes on `409 Conflict`, and later upgrade `SchedulesPage.jsx` with a Weekly Grid view.
+- **What Code0 Did:** Implemented `[startTime, endTime)` overlap checks, `GET /api/schedules/substitutes`, List/Weekly Grid toggle, batch/teacher filters, a mobile day-selector, and an inline `409 Conflict` banner with clickable substitute-teacher pills while preserving existing schedule/substitute API behavior.
 
 ### 4. FeeFlow v2: Isolated Student/Parent Portal & Resilient Email Receipts
-* **Task:** Add auto-generated `studentCode` and `receiptNumber`, a read-only Student/Parent Portal (`/portal/login`, `/portal`), receipt verification (`VALID`/`VOIDED`), and Nodemailer email receipts with a non-blocking fallback when SMTP env vars are unset.
-* **What Code0 Did:** Delivered the full-stack v2 feature set, enforced `403` isolation for `student` tokens on all owner/staff routes, expanded tests to `6 suites / 21 tests passing`, and generated a student-code backfill script—explicitly warning that the backfill script was not executed against the live database and should be run deliberately before rollout.
-* **Assessment:** Responsible operational hygiene on database migrations and clean verification reporting.
+- **Task:** Add auto-generated `studentCode` and `receiptNumber`, a read-only Student/Parent Portal (`/portal/login`, `/portal`), receipt verification (`VALID`/`VOIDED`), and Nodemailer email receipts with a non-blocking fallback when SMTP env vars are unset.
+- **What Code0 Did:** Delivered the v2 portal, enforced `403` isolation for `student` tokens on owner/staff routes (`6 suites, 21 tests`), and explicitly avoided running the generated backfill script against a live database.
 
-### 5. Product & UI Defects Observed (STE / PM Findings)
-* **Bug — Stale Work-Item Label / State Mismatch:** After completing the `+ Add Student` modal and then running the separate **FeeFlow v2** prompt, Code0's Tasks panel kept the work item labeled **`Add Student`** even though the approved plan and completed tasks were for **FeeFlow v2**. Code0 itself noted the status mismatch in its completion summary.
-* **Friction — Repetitive Unresolved Lint Noise:** Across multiple runs, Code0 accurately reported the existing React Fast Refresh warning in `AuthContext.jsx` but did not offer a one-click option to resolve or suppress it alongside the task.
-* **Friction — Uncommitted Work Visibility:** When multiple sequential plans ran on `main`, the *Changes* panel accumulated 40+ modified files without prompting for a checkpoint commit between approved plans.
+### 5. FeeFlow v3: SaaS Design System & Tenant-Scoped Owner Analytics Dashboard
+- **Task:** Refactor the UI into a light-neutral SaaS design system (`#F8FAFC` canvas, `#FFFFFF` cards, `#0F766E` accent, `AppShell`, `StatusPill`, `Toast`, `Modal`, `tabular-nums`) and build `GET /api/analytics/summary` with MongoDB aggregations, a 6-month Recharts chart, and one-click Overdue Reminder copy (`7 suites, 23 tests`).
+- **Manual Verification Catch:** Static `vite build` succeeded, but browser testing at `http://localhost:5173/` surfaced a white-screen crash (`Uncaught ReferenceError: StatusPill is not defined` at `DashboardPage.jsx:170`) because Code0 emitted `<StatusPill />` without importing it. Added the missing default import manually and verified desktop and `375px` mobile rendering.
+
+### 6. FeeFlow v3: Server-Side Search, Backward-Compatible Pagination, Safe CSV Export & Printable Receipts
+- **Task:** Upgrade Students and Payments endpoints with validated search/filter/pagination params, regex metacharacter escaping, owner-only CSV export with formula-injection neutralization, and `@media print` receipts across `/payments` and `/portal`.
+- **Architecture & Verification Review:** Approved sibling pagination (`{ success, data, pagination }`) to preserve backward compatibility with existing consumers. When 1 of 29 Jest tests initially failed, Code0 halted per the single-run limit instead of looping; independent inspection confirmed the controller's `$or` student-ID filter was accurate and only the test assertion nesting needed updating (**final suite: 8 suites, 29 tests passing**).
+
+---
+
+## Product & UI Defects Observed (STE / PM Findings)
+
+1. **Internal Tool Directive Leak in Chat UI:** An internal system instruction (`"and do not call code0_answer: CodeZero records their answers. End your turn now..."`) rendered verbatim in the visible user chat stream during a clarifying-question turn.
+2. **Stale Work-Item State / Plan Binding:** Running new prompts inside an existing thread left the Tasks panel bound to prior completed plans (e.g., `Add Student`, `feeflow-frontend-design-system.md`, `feeflow-owner-analytics.md`), and triggering *"Run all"* executed remaining tasks from an older work item instead of the newly requested feature.
+3. **Silent Missing-Import Regression:** Generated JSX referenced an unimported local component (`StatusPill`), passing Vite production builds silently and crashing at runtime until caught by manual browser testing.
+4. **Long-Thread Context Bloat & Latency:** Reusing an active thread (`19,815 earlier entries`, `126k tokens`) degraded response latency to `20m 5s` for a single clarifying-question turn.
 
 ---
 
 ## Key Product Recommendations for Code0
 
-1. **Auto-Sync Work-Item Titles on Plan Approval:** When a new plan is approved within an existing thread, update the work-item label (or prompt to split into a new work item) so task history never drifts out of sync with the executed plan.
-2. **Optional Checkpoint Commits Between Plans:** Offer a one-click *"Commit checkpoint"* action right after a plan passes its verification commands so multi-step sessions stay cleanly reversible.
-3. **Inline Security-Finding Export:** Code0's pre-execution security catches (like the registration privilege escalation and IDOR fixes above) are a major differentiator—surfacing them in a dedicated *"Security Decisions"* summary per plan would make them easy to review in PRs.
+1. **Auto-Sync Work-Item Scope on New Plan Approval:** Automatically update or fork the active work item when a new plan is approved so *"Run all"* and the Tasks pane never execute or display stale plans.
+2. **Pre-Delivery Undefined-Identifier Check:** Run a fast static check for unresolved JSX identifiers before marking a frontend task complete so missing imports never slip past Vite builds.
+3. **One-Click Checkpoint Commits & Thread Reset Prompt:** Suggest a checkpoint commit and fresh thread once conversation history crosses a token/entry threshold.
