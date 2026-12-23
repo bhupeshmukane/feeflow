@@ -13,6 +13,11 @@ import {
   voidPayment,
 } from "../api/feeflow";
 import PaymentModal from "../components/PaymentModal";
+import EmptyState from "../components/ui/EmptyState";
+import Modal from "../components/ui/Modal";
+import SkeletonLoader from "../components/ui/SkeletonLoader";
+import StatusPill from "../components/ui/StatusPill";
+import { useToast } from "../components/ui/Toast";
 import { useAuth } from "../context/AuthContext";
 
 const EMPTY_STUDENTS = [];
@@ -34,27 +39,6 @@ function formatDate(value) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
-}
-
-function StatusBadge({ status }) {
-  const colors = {
-    active: "bg-emerald-50 text-emerald-700",
-    inactive: "bg-slate-100 text-slate-600",
-    paid: "bg-emerald-50 text-emerald-700",
-    partial: "bg-amber-50 text-amber-700",
-    overdue: "bg-rose-50 text-rose-700",
-    pending: "bg-slate-100 text-slate-600",
-    completed: "bg-emerald-50 text-emerald-700",
-    voided: "bg-rose-50 text-rose-700",
-  };
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${colors[status] || "bg-slate-100 text-slate-600"}`}
-    >
-      {status || "unknown"}
-    </span>
-  );
 }
 
 function getInstalmentStatus(instalment) {
@@ -81,6 +65,7 @@ function getDuesPayload(response) {
 
 function AddStudentModal({ onClose }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [parentPhone, setParentPhone] = useState("");
@@ -99,6 +84,7 @@ function AddStudentModal({ onClose }) {
         queryClient.invalidateQueries({ queryKey: ["students"] }),
         queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] }),
       ]);
+      showToast("Student added successfully.");
       onClose();
     },
   });
@@ -115,13 +101,7 @@ function AddStudentModal({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <section
-        aria-labelledby="add-student-title"
-        aria-modal="true"
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-        role="dialog"
-      >
+    <Modal className="max-w-lg" onClose={onClose} titleId="add-student-title">
         <h2 className="text-xl font-bold text-slate-900" id="add-student-title">
           Add student
         </h2>
@@ -167,7 +147,7 @@ function AddStudentModal({ onClose }) {
             </label>
             <input
               autoComplete="email"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+              className="tabular-nums w-full rounded-lg border border-slate-300 px-3 py-2.5"
               id="student-email"
               onChange={(event) => setEmail(event.target.value)}
               type="email"
@@ -255,7 +235,7 @@ function AddStudentModal({ onClose }) {
               Cancel
             </button>
             <button
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={
                 mutation.isPending ||
                 batchesQuery.isLoading ||
@@ -268,8 +248,7 @@ function AddStudentModal({ onClose }) {
             </button>
           </div>
         </form>
-      </section>
-    </div>
+    </Modal>
   );
 }
 
@@ -298,7 +277,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
 
   const handleVoid = (payment) => {
     const confirmed = window.confirm(
-      `Void payment ${payment.reference || "without a receipt number"} for ${formatAmount(payment.amount)}?`,
+      `Void payment ${payment.receiptNumber || "without a receipt number"} for ${formatAmount(payment.amount)}?`,
     );
     if (!confirmed) return;
     const reason = window.prompt("Optional reason for voiding this payment:") ?? "";
@@ -310,12 +289,12 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
       <section
         aria-labelledby="student-detail-title"
         aria-modal="true"
-        className="flex h-full w-full max-w-3xl flex-col overflow-y-auto bg-white shadow-2xl"
+        className="flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-slate-200 bg-white shadow-xl"
         role="dialog"
       >
         <div className="sticky top-0 z-10 flex items-start justify-between border-b border-slate-200 bg-white px-5 py-5 sm:px-7">
           <div>
-            <p className="text-sm font-medium text-indigo-600">Student details</p>
+            <p className="text-sm font-medium text-teal-700">Student details</p>
             <h2
               className="mt-1 text-xl font-bold text-slate-900"
               id="student-detail-title"
@@ -323,7 +302,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
               {student.name}
             </h2>
             {student.studentCode && (
-              <span className="mt-2 inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+              <span className="tabular-nums mt-2 inline-flex rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 ring-1 ring-inset ring-teal-200">
                 {student.studentCode}
               </span>
             )}
@@ -331,7 +310,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
           </div>
           <div className="flex gap-2">
             <button
-              className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800"
               onClick={onRecordPayment}
               type="button"
             >
@@ -386,7 +365,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                   key={label}
                 >
                   <p className="text-xs font-medium text-slate-500">{label}</p>
-                  <p className="mt-1 text-lg font-bold text-slate-900">
+                  <p className="tabular-nums mt-1 text-lg font-bold text-slate-900">
                     {formatAmount(amount)}
                   </p>
                 </article>
@@ -402,7 +381,22 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                   No instalments found.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <>
+                <div className="space-y-2 md:hidden">
+                  {dues.instalments.map((instalment) => (
+                    <article className="rounded-lg border border-slate-200 bg-white p-3" key={instalment._id}>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="tabular-nums text-sm font-medium">{formatDate(instalment.dueDate)}</span>
+                        <StatusPill status={getInstalmentStatus(instalment)} />
+                      </div>
+                      <div className="tabular-nums mt-2 flex justify-between text-sm text-slate-600">
+                        <span>Amount {formatAmount(instalment.amount)}</span>
+                        <span>Paid {formatAmount(instalment.paidAmount)}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
                   <table className="w-full min-w-[560px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr>
@@ -415,23 +409,24 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                     <tbody className="divide-y divide-slate-100">
                       {dues.instalments.map((instalment) => (
                         <tr key={instalment._id}>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {formatDate(instalment.dueDate)}
                           </td>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {formatAmount(instalment.amount)}
                           </td>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {formatAmount(instalment.paidAmount)}
                           </td>
                           <td className="px-4 py-3">
-                            <StatusBadge status={getInstalmentStatus(instalment)} />
+                            <StatusPill status={getInstalmentStatus(instalment)} />
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </section>
 
@@ -444,7 +439,33 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                   No payments recorded.
                 </p>
               ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <>
+                <div className="space-y-2 md:hidden">
+                  {dues.payments.map((payment) => (
+                    <article className="rounded-lg border border-slate-200 bg-white p-3" key={payment._id}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="tabular-nums break-all text-xs font-semibold text-slate-800">{payment.receiptNumber || "—"}</p>
+                          <p className="tabular-nums mt-1 text-sm font-bold">{formatAmount(payment.amount)}</p>
+                        </div>
+                        <StatusPill status={payment.status === "completed" ? "paid" : payment.status} />
+                      </div>
+                      <div className="tabular-nums mt-2 flex justify-between gap-2 text-xs text-slate-500">
+                        <span className="capitalize">{payment.mode?.replace("_", " ") || "—"}</span>
+                        <span>{formatDate(payment.paidAt || payment.createdAt)}</span>
+                      </div>
+                      {user?.role === "owner" && payment.status !== "voided" && (
+                        <button
+                          className="mt-3 w-full rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-50"
+                          disabled={voidMutation.isPending}
+                          onClick={() => handleVoid(payment)}
+                          type="button"
+                        >Void payment</button>
+                      )}
+                    </article>
+                  ))}
+                </div>
+                <div className="hidden overflow-x-auto rounded-xl border border-slate-200 md:block">
                   <table className="w-full min-w-[680px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr>
@@ -459,20 +480,20 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                     <tbody className="divide-y divide-slate-100">
                       {dues.payments.map((payment) => (
                         <tr key={payment._id}>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {payment.receiptNumber || "—"}
                           </td>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {formatAmount(payment.amount)}
                           </td>
                           <td className="px-4 py-3 capitalize text-slate-700">
                             {payment.mode?.replace("_", " ") || "—"}
                           </td>
-                          <td className="px-4 py-3 text-slate-700">
+                          <td className="tabular-nums px-4 py-3 text-slate-700">
                             {formatDate(payment.paidAt || payment.createdAt)}
                           </td>
                           <td className="px-4 py-3">
-                            <StatusBadge status={payment.status} />
+                            <StatusPill status={payment.status === "completed" ? "paid" : payment.status} />
                           </td>
                           <td className="px-4 py-3">
                             {user?.role === "owner" && payment.status !== "voided" && (
@@ -491,6 +512,7 @@ function StudentDetail({ student, onClose, onRecordPayment }) {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
               {voidMutation.isError && (
                 <p className="mt-3 text-sm text-red-700" role="alert">
@@ -524,7 +546,8 @@ export default function StudentsPage() {
     return students.filter(
       (student) =>
         student.name?.toLowerCase().includes(normalizedSearch) ||
-        student.phone?.toLowerCase().includes(normalizedSearch),
+        student.phone?.toLowerCase().includes(normalizedSearch) ||
+        student.studentCode?.toLowerCase().includes(normalizedSearch),
     );
   }, [search, students]);
 
@@ -544,7 +567,7 @@ export default function StudentsPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-indigo-600">Directory</p>
+          <p className="text-sm font-medium text-teal-700">Directory</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Students
           </h1>
@@ -553,7 +576,7 @@ export default function StudentsPage() {
           <label className="w-full sm:w-72">
             <span className="sr-only">Search students by name or phone</span>
             <input
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by name or phone..."
               type="search"
@@ -561,7 +584,7 @@ export default function StudentsPage() {
             />
           </label>
           <button
-            className="whitespace-nowrap rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="whitespace-nowrap rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
             onClick={() => setShowAddStudentModal(true)}
             type="button"
           >
@@ -571,9 +594,9 @@ export default function StudentsPage() {
       </div>
 
       {studentsQuery.isLoading && (
-        <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading students...
-        </p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((item) => <SkeletonLoader className="h-28" key={item} />)}
+        </div>
       )}
       {studentsQuery.isError && (
         <p className="rounded-xl bg-red-50 p-5 text-sm text-red-700" role="alert">
@@ -581,8 +604,41 @@ export default function StudentsPage() {
             "Unable to load students."}
         </p>
       )}
-      {studentsQuery.isSuccess && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+      {studentsQuery.isSuccess && filteredStudents.length > 0 && (
+        <>
+        <div className="space-y-3 md:hidden">
+          {filteredStudents.map((student, index) => {
+            const dues = getDuesPayload(duesQueries[index]?.data);
+            const instalments = dues?.instalments || [];
+            const totalFee = dues?.feePlan?.totalFee ?? instalments.reduce((sum, item) => sum + item.amount, 0);
+            const paid = instalments.reduce((sum, item) => sum + item.paidAmount, 0);
+            return (
+              <article className="rounded-xl border border-slate-200 bg-white p-4" key={student._id}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-semibold text-slate-900">{student.name}</h2>
+                    <p className="mt-1 text-sm text-slate-500">{student.batchId?.name || "—"} · {student.phone}</p>
+                    <p className="tabular-nums mt-1 text-xs text-teal-800">{student.studentCode || "—"}</p>
+                  </div>
+                  <StatusPill status={student.status} />
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-sm">
+                  <div><p className="text-xs text-slate-500">Total</p><p className="tabular-nums font-semibold">{formatAmount(totalFee)}</p></div>
+                  <div><p className="text-xs text-slate-500">Paid</p><p className="tabular-nums font-semibold">{formatAmount(paid)}</p></div>
+                  <div><p className="text-xs text-slate-500">Pending</p><p className="tabular-nums font-semibold">{formatAmount(Math.max(totalFee - paid, 0))}</p></div>
+                </div>
+                <button
+                  className="mt-3 w-full rounded-lg border border-teal-200 px-3 py-2 text-sm font-semibold text-teal-900 hover:bg-teal-50"
+                  onClick={() => handleOpenDetails(student)}
+                  type="button"
+                >
+                  View dues
+                </button>
+              </article>
+            );
+          })}
+        </div>
+        <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
@@ -625,7 +681,7 @@ export default function StudentsPage() {
                       {student.name}
                     </td>
                     <td className="px-4 py-4 text-slate-600">
-                      {student.studentCode || "—"}
+                      <span className="tabular-nums">{student.studentCode || "—"}</span>
                     </td>
                     <td className="px-4 py-4 text-slate-600">
                       {student.batchId?.name || "—"}
@@ -634,20 +690,20 @@ export default function StudentsPage() {
                       {student.phone || "—"}
                     </td>
                     <td className="px-4 py-4 text-slate-700">
-                      {duesQueries[index]?.isLoading ? "…" : formatAmount(totalFee)}
+                      <span className="tabular-nums">{duesQueries[index]?.isLoading ? "…" : formatAmount(totalFee)}</span>
                     </td>
                     <td className="px-4 py-4 text-slate-700">
-                      {duesQueries[index]?.isLoading ? "…" : formatAmount(paid)}
+                      <span className="tabular-nums">{duesQueries[index]?.isLoading ? "…" : formatAmount(paid)}</span>
                     </td>
                     <td className="px-4 py-4 text-slate-700">
-                      {duesQueries[index]?.isLoading ? "…" : formatAmount(pending)}
+                      <span className="tabular-nums">{duesQueries[index]?.isLoading ? "…" : formatAmount(pending)}</span>
                     </td>
                     <td className="px-4 py-4">
-                      <StatusBadge status={student.status} />
+                      <StatusPill status={student.status} />
                     </td>
                     <td className="px-4 py-4">
                       <button
-                        className="whitespace-nowrap rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+                        className="whitespace-nowrap rounded-lg border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-900 hover:bg-teal-50"
                         onClick={() => handleOpenDetails(student)}
                         type="button"
                       >
@@ -657,16 +713,16 @@ export default function StudentsPage() {
                   </tr>
                 );
               })}
-              {filteredStudents.length === 0 && (
-                <tr>
-                  <td className="px-4 py-10 text-center text-slate-500" colSpan="9">
-                    {search ? "No students match your search." : "No students found."}
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
+        </>
+      )}
+      {studentsQuery.isSuccess && filteredStudents.length === 0 && (
+        <EmptyState
+          title={search ? "No students match your search" : "No students yet"}
+          description={search ? "Try another name, phone, or student ID." : "Students added to this institute will appear here."}
+        />
       )}
 
       {selectedStudent && (

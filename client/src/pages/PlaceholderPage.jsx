@@ -1,7 +1,7 @@
 export default function PlaceholderPage({ title }) {
   return (
     <section className="mx-auto max-w-6xl">
-      <p className="text-sm font-medium text-indigo-600">FeeFlow</p>
+      <p className="text-sm font-medium text-teal-700">FeeFlow</p>
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
         {title}
       </h1>

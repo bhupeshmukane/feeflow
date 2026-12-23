@@ -196,7 +196,7 @@ function LogFollowUpModal({ students, onClose }) {
               Cancel
             </button>
             <button
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
               disabled={mutation.isPending || students.length === 0}
               type="submit"
             >
@@ -268,7 +268,7 @@ export default function FollowUpsPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-indigo-600">Collections</p>
+          <p className="text-sm font-medium text-teal-700">Collections</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Follow-ups
           </h1>
@@ -277,7 +277,7 @@ export default function FollowUpsPage() {
           </p>
         </div>
         <button
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
           onClick={() => setShowForm(true)}
           type="button"
         >
@@ -337,7 +337,7 @@ export default function FollowUpsPage() {
                       {formatDate(row.followUpDate)}
                     </td>
                     <td className="px-4 py-4">
-                      <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold capitalize text-indigo-700">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700">
                         {row.status?.replace("_", " ") || "—"}
                       </span>
                     </td>

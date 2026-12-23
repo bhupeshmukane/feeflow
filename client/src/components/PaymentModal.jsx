@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createPayment } from "../api/feeflow";
+import Modal from "./ui/Modal";
+import { useToast } from "./ui/Toast";
 
 const paymentModes = [
   { value: "cash", label: "Cash" },
@@ -11,6 +13,7 @@ const paymentModes = [
 
 export default function PaymentModal({ student, onClose }) {
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState("cash");
   const [reference, setReference] = useState("");
@@ -25,6 +28,7 @@ export default function PaymentModal({ student, onClose }) {
         }),
         queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] }),
       ]);
+      showToast("Payment recorded successfully.");
       onClose();
     },
   });
@@ -40,20 +44,9 @@ export default function PaymentModal({ student, onClose }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !paymentMutation.isPending) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        aria-labelledby="payment-modal-title"
-        aria-modal="true"
-        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-        role="dialog"
-      >
+    <Modal className="max-w-lg" onClose={() => {
+      if (!paymentMutation.isPending) onClose();
+    }} titleId="payment-modal-title">
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h2
@@ -84,7 +77,7 @@ export default function PaymentModal({ student, onClose }) {
               Amount
             </label>
             <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="tabular-nums w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               id="payment-amount"
               min="0.01"
               onChange={(event) => setAmount(event.target.value)}
@@ -103,7 +96,7 @@ export default function PaymentModal({ student, onClose }) {
               Payment mode
             </label>
             <select
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               id="payment-mode"
               onChange={(event) => setMode(event.target.value)}
               value={mode}
@@ -124,7 +117,7 @@ export default function PaymentModal({ student, onClose }) {
               Reference (optional)
             </label>
             <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               id="payment-reference"
               onChange={(event) => setReference(event.target.value)}
               value={reference}
@@ -148,7 +141,7 @@ export default function PaymentModal({ student, onClose }) {
               Cancel
             </button>
             <button
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
               disabled={paymentMutation.isPending}
               type="submit"
             >
@@ -156,7 +149,6 @@ export default function PaymentModal({ student, onClose }) {
             </button>
           </div>
         </form>
-      </section>
-    </div>
+    </Modal>
   );
 }

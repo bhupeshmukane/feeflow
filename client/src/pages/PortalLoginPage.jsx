@@ -34,7 +34,7 @@ export default function PortalLoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <section className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl shadow-slate-200/70 sm:p-10">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-600">
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-teal-700">
           FeeFlow
         </p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
@@ -53,7 +53,7 @@ export default function PortalLoginPage() {
             </label>
             <input
               autoComplete="username"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="tabular-nums w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               id="portal-student-code"
               onChange={(event) => setStudentCode(event.target.value)}
               required
@@ -69,7 +69,7 @@ export default function PortalLoginPage() {
             </label>
             <input
               autoComplete="tel"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+              className="tabular-nums w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-100"
               id="portal-phone"
               onChange={(event) => setPhone(event.target.value)}
               required
@@ -83,7 +83,7 @@ export default function PortalLoginPage() {
             </p>
           )}
           <button
-            className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-teal-700 px-4 py-3 font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSubmitting}
             type="submit"
           >
@@ -91,7 +91,7 @@ export default function PortalLoginPage() {
           </button>
         </form>
         <Link
-          className="mt-6 block text-center text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+          className="mt-6 block text-center text-sm font-semibold text-teal-800 hover:text-teal-900"
           to="/login"
         >
           Institute staff sign in

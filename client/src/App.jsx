@@ -5,6 +5,7 @@ import AuditLogPage from "./pages/AuditLogPage";
 import DashboardPage from "./pages/DashboardPage";
 import FollowUpsPage from "./pages/FollowUpsPage";
 import LoginPage from "./pages/LoginPage";
+import PaymentsPage from "./pages/PaymentsPage";
 import PortalDashboardPage from "./pages/PortalDashboardPage";
 import PortalLoginPage from "./pages/PortalLoginPage";
 import SchedulesPage from "./pages/SchedulesPage";
@@ -37,6 +38,7 @@ export default function App() {
       <Route element={<ProtectedLayout />}>
         <Route element={<DashboardPage />} path="/" />
         <Route element={<StudentsPage />} path="/students" />
+        <Route element={<PaymentsPage />} path="/payments" />
         <Route element={<FollowUpsPage />} path="/follow-ups" />
         <Route element={<SchedulesPage />} path="/schedules" />
         <Route

@@ -53,7 +53,7 @@ export default function AuditLogPage() {
     <div className="mx-auto max-w-7xl">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-sm font-medium text-indigo-600">Administration</p>
+          <p className="text-sm font-medium text-teal-700">Administration</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Audit trail
           </h1>
@@ -117,7 +117,7 @@ export default function AuditLogPage() {
                     </span>
                   </td>
                   <td className="px-4 py-4">
-                    <span className="inline-flex whitespace-nowrap rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                    <span className="inline-flex whitespace-nowrap rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 ring-1 ring-inset ring-teal-200">
                       {actionLabel(log.action)}
                     </span>
                   </td>

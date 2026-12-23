@@ -18,6 +18,7 @@ export const getStudentDues = (studentId) =>
   client.get(`/students/${studentId}/dues`);
 
 export const createPayment = (payload) => client.post("/payments", payload);
+export const getPayments = () => client.get("/payments");
 
 export const voidPayment = (paymentId, reason) =>
   client.delete(`/payments/${paymentId}`, {

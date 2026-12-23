@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getDashboardSummary, getTodayFollowUps } from "../api/feeflow";
 
-const numberFormat = new Intl.NumberFormat("en-US", {
-  maximumFractionDigits: 0,
+const numberFormat = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
 });
 
 const metrics = [
@@ -10,19 +12,19 @@ const metrics = [
     key: "totalCollected",
     label: "Total Collected",
     format: (value) => numberFormat.format(value || 0),
-    color: "text-emerald-700",
+    color: "text-slate-900",
   },
   {
     key: "totalPending",
     label: "Total Pending",
     format: (value) => numberFormat.format(value || 0),
-    color: "text-amber-700",
+    color: "text-slate-900",
   },
   {
     key: "totalOverdue",
     label: "Overdue Amount",
     format: (value) => numberFormat.format(value || 0),
-    color: "text-rose-700",
+    color: "text-slate-900",
   },
 ];
 
@@ -83,7 +85,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className="mb-7">
-        <p className="text-sm font-medium text-indigo-600">Overview</p>
+        <p className="text-sm font-medium text-teal-700">Overview</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
           Dashboard
         </h1>
@@ -108,7 +110,7 @@ export default function DashboardPage() {
           <h2 className="text-sm font-medium text-slate-500">
             Today&apos;s Follow-ups
           </h2>
-          <p className="mt-3 text-2xl font-bold tracking-tight text-indigo-700">
+          <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
             {todayFollowUps}
           </p>
         </article>
