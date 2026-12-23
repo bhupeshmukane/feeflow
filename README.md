@@ -1,10 +1,3 @@
-# 1. Remove any empty junk files created by the accidental paste (preview first, then clean)
-git clean -fd
-
-# 2. Write README.md cleanly (no shell execution)
-cat << 'EOF' > README.md
-<div align="center">
-
 # FeeFlow
 
 ### Multi-Tenant Operations, Fee Ledger & Timetable Control Platform for Coaching Institutes
